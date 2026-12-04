@@ -1,6 +1,6 @@
 const path = require('node:path');
 const fs = require('node:fs');
-const { DatabaseSync } = require('node:sqlite');
+const { DatabaseSync } = require('better-sqlite3');
 const { ROLES, DEPARTMENTS, DEVICE_TYPES, DEVICE_STATUSES } = require('./referenceData');
 const { hashPassword, verifyPassword } = require('./passwords');
 
