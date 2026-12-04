@@ -5,8 +5,9 @@
   "description": "COMP-4420 Project 2: IT Inventory Management System",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
-    "test": "node --test"
+  "start": "node src/server.js",
+  "build": "node --check src/server.js && node --check src/sqliteRepository.js && node --check public/admin.js && node --check public/devices.js && node --check public/login.js",
+  "test": "node --test"
   },
   "engines": {
     "node": ">=20"
