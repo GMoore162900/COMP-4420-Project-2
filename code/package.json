@@ -1,0 +1,19 @@
+{
+  "name": "it-inventory-management",
+  "version": "0.1.0",
+  "private": true,
+  "description": "COMP-4420 Project 2: IT Inventory Management System",
+  "main": "src/server.js",
+  "scripts": {
+  "start": "node src/server.js",
+  "build": "node --check src/server.js && node --check src/sqliteRepository.js && node --check public/admin.js && node --check public/devices.js && node --check public/login.js",
+  "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  }
+}
