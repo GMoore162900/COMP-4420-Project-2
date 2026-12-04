@@ -10,22 +10,27 @@ class InMemoryUserRepository {
 
   // Resolves to the user (without the password hash) when credentials match, otherwise null.
   async authenticate(email, password) {
-    const user = this.users.get(email);
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const user = this.users.get(normalizedEmail);
+
     // Always run a hash comparison so response time does not reveal whether the email exists.
-    const stored = user ? user.passwordHash : DUMMY_HASH;
-    const matches = verifyPassword(password, stored);
-    if (!user || !matches) {
+    let stored = user ? user.passwordHash : DUMMY_HASH;
+    let matches = verifyPassword(password, stored);
+
+    if (!matches || !user) {
       return null;
     }
+
     const { passwordHash, ...publicUser } = user;
     return publicUser;
   }
 
   create({ email, password, role, department = null }) {
-    if (this.users.has(email)) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (this.users.has(normalizedEmail)) {
       throw new Error(`Duplicate user: ${email}`);
     }
-    this.users.set(email, { email, passwordHash: hashPassword(password), role, department });
+    this.users.set(normalizedEmail, { email: normalizedEmail, passwordHash: hashPassword(password), role, department });
   }
 }
 
