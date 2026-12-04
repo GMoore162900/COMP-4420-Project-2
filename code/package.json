@@ -6,11 +6,11 @@
   "main": "src/server.js",
   "scripts": {
   "start": "node src/server.js",
-  "build": "node --check src/server.js && node --check src/sqliteRepository.js && node --check public/admin.js && node --check public/devices.js && node --check public/login.js",
+  "build": "node --check src/server.js && node --check src/deviceRepository.js && node --check src/userRepository.js && node --check public/admin.js && node --check public/devices.js && node --check public/login.js",
   "test": "node --test"
   },
   "engines": {
-    "node": ">=20"
+    "node": "<=20"
   },
   "dependencies": {
     "express": "^4.21.2",

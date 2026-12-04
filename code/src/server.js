@@ -6,7 +6,7 @@ const session = require('express-session');
 const { DEPARTMENTS, ROLES, DEVICE_TYPES, DEVICE_STATUSES, DEFAULT_LOAN_DAYS, SAMPLE_DEVICES } = require('./referenceData');
 const { validateLogin } = require('./validation');
 const { createSampleUserRepository } = require('./userRepository');
-const { SqliteUserRepository, SqliteDeviceRepository } = require('./sqliteRepository');
+const { createSampleDeviceRepository } = require('./deviceRepository');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
@@ -28,10 +28,10 @@ function requireRole(isAllowed) {
 }
 
 function createApp({ userRepository = null, deviceRepository = null, sessionSecret, databasePath = path.join(__dirname, '..', 'data', 'inventory.db') } = {}) {
-  const sqlUsers = userRepository || new SqliteUserRepository(databasePath);
-  const sqlDevices = deviceRepository || new SqliteDeviceRepository(databasePath);
-  sqlUsers.seed?.();
-  sqlDevices.seed?.(SAMPLE_DEVICES);
+  const users = userRepository || createSampleUserRepository();
+  const devices = deviceRepository || createSampleDeviceRepository(SAMPLE_DEVICES);
+  users.seed?.();
+  devices.seed?.(SAMPLE_DEVICES);
 
   const app = express();
 
@@ -74,7 +74,7 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
         return res.status(400).json({ errors });
       }
 
-      const user = await sqlUsers.authenticate(email, req.body.password);
+      const user = await users.authenticate(email, req.body.password);
       const roleMatchesDomain =
         user && (kind === 'admin') === (user.role === ROLES.ADMIN);
       const departmentMatchesAccount =
@@ -122,21 +122,21 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
 
   app.get('/api/devices', requireRole((user) => user.role !== ROLES.ADMIN), (req, res) => {
     const user = req.session.user;
-    const devices = sqlDevices.list().filter((device) =>
+    const availableDevices = devices.list().filter((device) =>
       device.department === user.department &&
       device.status === 'Active' &&
       !device.assignedUser &&
       device.allowedRoles.includes(user.role)
     );
-    res.json(devices);
+    res.json(availableDevices);
   });
 
   app.get('/api/assigned', requireRole((user) => user.role !== ROLES.ADMIN), (req, res) => {
-    res.json(sqlDevices.list().filter((device) => device.assignedUser === req.session.user.email));
+    res.json(devices.list().filter((device) => device.assignedUser === req.session.user.email));
   });
 
   app.post('/api/devices/checkout', requireRole((user) => user.role !== ROLES.ADMIN), (req, res) => {
-    const overdue = sqlDevices.list().find((device) =>
+    const overdue = devices.list().find((device) =>
       device.assignedUser === req.session.user.email &&
       device.dueDate && new Date(`${device.dueDate}T23:59:59`) < new Date()
     );
@@ -145,7 +145,7 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
     }
 
     const assetId = typeof req.body.assetId === 'string' ? req.body.assetId : '';
-    const device = sqlDevices.get(assetId);
+    const device = devices.get(assetId);
     if (!device || device.assignedUser || device.status !== 'Active' ||
         device.department !== req.session.user.department ||
         !device.allowedRoles.includes(req.session.user.role)) {
@@ -155,7 +155,7 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
     const checkoutDate = new Date();
     const dueDate = new Date(checkoutDate);
     dueDate.setDate(dueDate.getDate() + DEFAULT_LOAN_DAYS);
-    const updated = sqlDevices.update(assetId, {
+    const updated = devices.update(assetId, {
       assignedUser: req.session.user.email,
       checkoutDate: checkoutDate.toISOString().slice(0, 10),
       dueDate: dueDate.toISOString().slice(0, 10),
@@ -164,7 +164,7 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
   });
 
   app.post('/api/devices/:assetId/return', requireRole((user) => user.role !== ROLES.ADMIN), (req, res) => {
-    const result = sqlDevices.returnDevice(req.params.assetId, req.session.user.email);
+    const result = devices.returnDevice(req.params.assetId, req.session.user.email);
     if (result.reason === 'not-found') return res.status(404).json({ errors: { form: 'Device not found.' } });
     if (result.reason === 'not-assigned') return res.status(409).json({ errors: { form: 'This device is not assigned.' } });
     if (result.reason === 'not-owner') return res.status(403).json({ errors: { form: 'You can only return devices assigned to you.' } });
@@ -174,7 +174,7 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
   app.post('/api/devices/:assetId/report', requireRole((user) => user.role !== ROLES.ADMIN), (req, res) => {
     const status = req.body.status;
     const comment = typeof req.body.comment === 'string' ? req.body.comment : '';
-    const result = sqlDevices.report(req.params.assetId, req.session.user.email, status, comment);
+    const result = devices.report(req.params.assetId, req.session.user.email, status, comment);
 
     if (result.reason === 'not-found') return res.status(404).json({ errors: { form: 'Device not found.' } });
     if (result.reason === 'not-assigned') return res.status(403).json({ errors: { form: 'You can only report devices assigned to you.' } });
@@ -183,15 +183,15 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
   });
 
   app.get('/api/admin/devices', requireRole((user) => user.role === ROLES.ADMIN), (req, res) => {
-    res.json(sqlDevices.list());
+    res.json(devices.list());
   });
 
   app.get('/api/admin/reports', requireRole((user) => user.role === ROLES.ADMIN), (req, res) => {
-    res.json(sqlDevices.reports());
+    res.json(devices.reports());
   });
 
   app.post('/api/admin/reports/:reportId/resolve', requireRole((user) => user.role === ROLES.ADMIN), (req, res) => {
-    if (!sqlDevices.resolveReport(Number(req.params.reportId))) {
+    if (!devices.resolveReport(Number(req.params.reportId))) {
       return res.status(404).json({ errors: { form: 'Report not found or already resolved.' } });
     }
     res.json({ ok: true });
@@ -199,7 +199,7 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
 
   app.post('/api/admin/devices', requireRole((user) => user.role === ROLES.ADMIN), (req, res) => {
     try {
-      res.status(201).json(sqlDevices.create(req.body));
+      res.status(201).json(devices.create(req.body));
     } catch (error) {
       res.status(400).json({ errors: { form: error.message } });
     }
@@ -214,7 +214,7 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
       return res.status(400).json({ errors: { form: 'Select at least one permitted user role.' } });
     }
     try {
-      const updated = sqlDevices.update(req.params.assetId, req.body);
+      const updated = devices.update(req.params.assetId, req.body);
       if (!updated) return res.status(404).json({ errors: { form: 'Device not found.' } });
       res.json(updated);
     } catch (error) {
@@ -223,7 +223,7 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
   });
 
   app.delete('/api/admin/devices/:assetId', requireRole((user) => user.role === ROLES.ADMIN), (req, res) => {
-    const result = sqlDevices.delete(req.params.assetId);
+    const result = devices.delete(req.params.assetId);
     if (result.reason === 'assigned') {
       return res.status(409).json({ errors: { form: 'Assigned devices cannot be deleted.' } });
     }
@@ -234,31 +234,31 @@ function createApp({ userRepository = null, deviceRepository = null, sessionSecr
   });
 
   app.get('/api/admin/users', requireRole((user) => user.role === ROLES.ADMIN), (req, res) => {
-    res.json(sqlUsers.list());
+    res.json(users.list());
   });
 
   app.post('/api/admin/users', requireRole((user) => user.role === ROLES.ADMIN), (req, res) => {
     try {
-      res.status(201).json(sqlUsers.create(req.body));
+      res.status(201).json(users.create(req.body));
     } catch (error) {
       res.status(400).json({ errors: { form: error.message } });
     }
   });
 
   app.put('/api/admin/users/:email', requireRole((user) => user.role === ROLES.ADMIN), (req, res) => {
-    const updated = sqlUsers.update(req.params.email.toLowerCase(), req.body);
+    const updated = users.update(req.params.email.toLowerCase(), req.body);
     if (!updated) return res.status(404).json({ errors: { form: 'User not found.' } });
     res.json(updated);
   });
 
   app.delete('/api/admin/users/:email', requireRole((user) => user.role === ROLES.ADMIN), (req, res) => {
-    const deleted = sqlUsers.delete(req.params.email.toLowerCase());
+    const deleted = users.delete(req.params.email.toLowerCase());
     if (!deleted) return res.status(404).json({ errors: { form: 'User not found.' } });
     res.json({ ok: true });
   });
 
   app.post('/api/admin/devices/:assetId/unassign', requireRole((user) => user.role === ROLES.ADMIN), (req, res) => {
-    const result = sqlDevices.returnDevice(req.params.assetId);
+    const result = devices.returnDevice(req.params.assetId);
     if (result.reason === 'not-found') return res.status(404).json({ errors: { form: 'Device not found.' } });
     if (result.reason === 'not-assigned') return res.status(409).json({ errors: { form: 'This device is not assigned.' } });
     res.json(result);

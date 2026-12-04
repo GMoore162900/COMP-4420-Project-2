@@ -1,4 +1,4 @@
-const { ROLES } = require('./referenceData');
+const { ROLES, DEPARTMENTS } = require('./referenceData');
 const { hashPassword, verifyPassword } = require('./passwords');
 
 // In-memory placeholder; replace with the SQL-backed implementation, keeping the same interface.
@@ -25,12 +25,82 @@ class InMemoryUserRepository {
     return publicUser;
   }
 
+  list() {
+    return [...this.users.values()]
+      .sort((a, b) => a.email.localeCompare(b.email))
+      .map((user) => {
+        const { passwordHash, ...publicUser } = user;
+        return publicUser;
+      });
+  }
+
   create({ email, password, role, department = null }) {
-    const normalizedEmail = email.trim().toLowerCase();
-    if (this.users.has(normalizedEmail)) {
-      throw new Error(`Duplicate user: ${email}`);
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+$/.test(normalizedEmail)) {
+      throw new Error('Enter a valid email address');
     }
-    this.users.set(normalizedEmail, { email: normalizedEmail, passwordHash: hashPassword(password), role, department });
+    if (typeof password !== 'string' || password.length === 0) {
+      throw new Error('Password is required');
+    }
+    if (!Object.values(ROLES).includes(role)) {
+      throw new Error('Invalid role');
+    }
+
+    const isAdmin = role === ROLES.ADMIN;
+    if (isAdmin && !normalizedEmail.endsWith('@admin.edu')) throw new Error('Administrators must use @admin.edu');
+    if (!isAdmin && !normalizedEmail.endsWith('@westga.edu')) throw new Error('University users must use @westga.edu');
+    if (!isAdmin && !DEPARTMENTS.includes(department)) throw new Error('Select a valid department');
+
+    if (this.users.has(normalizedEmail)) {
+      throw new Error('Duplicate user');
+    }
+
+    const saved = {
+      email: normalizedEmail,
+      passwordHash: hashPassword(password),
+      role,
+      department: isAdmin ? null : department,
+    };
+    this.users.set(normalizedEmail, saved);
+    const { passwordHash, ...publicUser } = saved;
+    return publicUser;
+  }
+
+  update(email, updates) {
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const existing = this.users.get(normalizedEmail);
+    if (!existing) return null;
+
+    const role = updates.role || existing.role;
+    if (!Object.values(ROLES).includes(role)) throw new Error('Invalid role');
+
+    const isAdmin = role === ROLES.ADMIN;
+    const department = isAdmin ? null : (updates.department || existing.department);
+    if (!isAdmin && !DEPARTMENTS.includes(department)) throw new Error('Select a valid department');
+
+    const next = {
+      ...existing,
+      role,
+      department,
+      passwordHash: updates.password ? hashPassword(updates.password) : existing.passwordHash,
+    };
+
+    this.users.set(normalizedEmail, next);
+    const { passwordHash, ...publicUser } = next;
+    return publicUser;
+  }
+
+  delete(email) {
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    return this.users.delete(normalizedEmail);
+  }
+
+  seed() {
+    if (this.users.size > 0) return;
+    this.create({ email: 'student@westga.edu', password: 'Student123!', role: ROLES.STUDENT, department: 'Computer Science' });
+    this.create({ email: 'staff@westga.edu', password: 'Staff123!', role: ROLES.STAFF, department: 'IT Services' });
+    this.create({ email: 'professor@westga.edu', password: 'Professor123!', role: ROLES.PROFESSOR, department: 'Mathematics' });
+    this.create({ email: 'admin@admin.edu', password: 'Admin123!', role: ROLES.ADMIN });
   }
 }
 

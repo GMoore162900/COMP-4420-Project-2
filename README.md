@@ -55,7 +55,7 @@ stop the existing server before starting the application again.
 
 The login page routes users according to their email domain and credentials:
 
-| Screen | Exact database email | Password | Department |
+| Screen | Exact account email | Password | Department |
 | --- | --- | --- | --- |
 | Available devices / assignments | `student@westga.edu` | `Student123!` | Computer Science |
 | Available devices / assignments | `staff@westga.edu` | `Staff123!` | IT Services |
@@ -81,17 +81,15 @@ Administrators do not need to select a department.
 > These accounts and credentials are development sample accounts. They are
 > intended for local access and demonstration, not as production credentials.
 
-## Database and administrator management
+## Data storage and administrator management
 
-The application stores persistent data in a SQLite database at:
+The current deployment profile uses in-memory repositories (no SQL database
+required). On each server start, the application seeds development sample
+accounts and 15 sample devices.
 
-```text
-code/data/inventory.db
-```
-
-The database is created automatically on startup. It contains separate
-`users` and `devices` tables and is seeded with the development accounts and
-15 sample devices on first use.
+Data is not persisted across restarts in this profile. If the process restarts,
+any runtime changes to users, assignments, inventory, and reports are reset to
+the seed data.
 
 After signing in with an `@admin.edu` account and `Admin123!`, the admin
 dashboard allows administrators to:
