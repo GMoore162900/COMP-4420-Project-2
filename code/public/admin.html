@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin dashboard - IT Inventory</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">IT</span><span>IT Inventory</span></div>
+      <nav class="nav-list" aria-label="Primary navigation">
+        <a class="nav-item active" href="#inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Inventory</span></a>
+        <a class="nav-item" href="#users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 3a4 4 0 0 1 0 8M18 15a6 6 0 0 1 4 6"/></svg><span>User accounts</span></a>
+        <a class="nav-item" href="#reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.7 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/></svg><span>Reports</span></a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-summary"><span class="avatar">A</span><div class="user-meta"><strong id="admin-email">Administrator</strong><span>Inventory administration</span></div></div>
+        <button class="logout-button" type="button" data-logout>Sign out</button>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <header class="topbar"><h1>Inventory dashboard</h1><span class="topbar-time" id="today"></span></header>
+      <div class="content">
+        <section class="stats-grid" aria-label="Inventory summary">
+          <article class="stat-card"><span>Total devices</span><strong id="total-count">—</strong></article>
+          <article class="stat-card"><span>Available</span><strong id="available-count">—</strong></article>
+          <article class="stat-card"><span>Overdue assignments</span><strong id="overdue-count">—</strong></article>
+        </section>
+
+        <div class="section-heading"><div><h2>All inventory</h2><p>Review, filter, and manage campus equipment.</p></div><button class="action-button primary" type="button" id="add-device">+ Add device</button></div>
+        <div class="toolbar"><input id="inventory-search" type="search" placeholder="Search asset or serial number"><select id="type-filter"><option value="">All types</option></select><select id="status-filter"><option value="">All statuses</option></select></div>
+        <section class="table-card"><table><thead><tr><th>Asset</th><th>Device</th><th>Location</th><th>Department</th><th>Assigned to</th><th>Status</th><th></th></tr></thead><tbody id="inventory-rows"><tr><td colspan="7"><div class="empty-state">Loading inventory…</div></td></tr></tbody></table></section>
+
+        <section id="reports" style="margin-top:34px">
+          <div class="section-heading"><div><h2>Device reports</h2><p>Condition reports submitted by assigned users.</p></div></div>
+          <section class="table-card"><table><thead><tr><th>Device</th><th>Reported by</th><th>Status</th><th>Comment</th><th>Reported</th><th></th></tr></thead><tbody id="report-rows"><tr><td colspan="6"><div class="empty-state">Loading reports…</div></td></tr></tbody></table></section>
+        </section>
+
+        <section id="users" style="margin-top:34px">
+          <div class="section-heading"><div><h2>User accounts</h2><p>Create and manage university or administrator accounts.</p></div><button class="action-button primary" type="button" id="add-user">+ Add user</button></div>
+          <section class="table-card"><table><thead><tr><th>Email</th><th>Role</th><th>Department</th><th></th></tr></thead><tbody id="user-rows"><tr><td colspan="4"><div class="empty-state">Loading accounts…</div></td></tr></tbody></table></section>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="edit-device-dialog" class="edit-dialog">
+    <form id="edit-device-form">
+      <div class="dialog-heading">
+        <div><span class="dialog-eyebrow">Inventory record</span><h2>Edit device</h2></div>
+        <button class="dialog-close" type="button" id="close-edit-dialog" aria-label="Close">×</button>
+      </div>
+
+      <input id="edit-asset-id" type="hidden">
+      <div class="dialog-grid">
+        <div class="form-group"><label for="edit-serial-number">Serial number</label><input id="edit-serial-number" required></div>
+        <div class="form-group"><label for="edit-type">Device type</label><select id="edit-type"><option>Laptop</option><option>Desktop</option><option>Smart Board</option><option>Laptop Cart</option><option>Printer</option><option>Router</option><option>Network Switch</option><option>Other</option></select></div>
+        <div class="form-group"><label for="edit-manufacturer">Manufacturer</label><input id="edit-manufacturer" required></div>
+        <div class="form-group"><label for="edit-model">Model</label><input id="edit-model" required></div>
+        <div class="form-group"><label for="edit-department">Department</label><input id="edit-department" required></div>
+        <div class="form-group"><label for="edit-building">Building</label><input id="edit-building" required></div>
+        <div class="form-group"><label for="edit-room">Room</label><input id="edit-room" required></div>
+        <div class="form-group"><label for="edit-status">Status</label><select id="edit-status"><option>Active</option><option>Repairable</option><option>Broken</option></select></div>
+      </div>
+
+      <fieldset class="role-fieldset">
+        <legend>Permitted user roles</legend>
+        <label><input type="checkbox" name="edit-role" value="Student"> Student</label>
+        <label><input type="checkbox" name="edit-role" value="Staff"> Staff</label>
+        <label><input type="checkbox" name="edit-role" value="Professor"> Professor</label>
+      </fieldset>
+
+      <p id="edit-device-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button class="action-button" type="button" id="cancel-edit">Cancel</button><button class="action-button primary" type="submit">Save changes</button></div>
+    </form>
+  </dialog>
+
+  <script src="/admin.js"></script>
+</body>
+</html>

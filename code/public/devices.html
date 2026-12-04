@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Devices - IT Inventory</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">IT</span><span>IT Inventory</span></div>
+      <nav class="nav-list" aria-label="Primary navigation">
+        <a class="nav-item active" href="/devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Available devices</span></a>
+        <a class="nav-item" href="#assigned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>My assignments</span></a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-summary"><span class="avatar" id="user-initial">U</span><div class="user-meta"><strong id="user-email">University user</strong><span id="user-department">Department</span></div></div>
+        <button class="logout-button" type="button" data-logout>Sign out</button>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <header class="topbar"><h1>Available devices</h1><span class="topbar-time" id="today"></span></header>
+      <div class="content">
+        <section class="stats-grid" aria-label="Device summary">
+          <article class="stat-card"><span>Available in department</span><strong id="available-count">—</strong></article>
+          <article class="stat-card"><span>Currently assigned to you</span><strong id="assigned-count">0</strong></article>
+          <article class="stat-card"><span>Department</span><strong id="department-stat" style="font-size:18px">—</strong></article>
+        </section>
+
+        <div class="section-heading"><div><h2>Browse equipment</h2><p>Select from devices available to your role and department.</p></div></div>
+        <div class="toolbar"><input id="device-search" type="search" placeholder="Search asset ID or model"><select id="type-filter"><option value="">All device types</option></select></div>
+        <section class="table-card">
+          <table><thead><tr><th>Asset</th><th>Type</th><th>Device</th><th>Location</th><th>Status</th><th></th></tr></thead><tbody id="device-rows"><tr><td colspan="6"><div class="empty-state">Loading available devices…</div></td></tr></tbody></table>
+        </section>
+
+        <section id="assigned" style="margin-top:34px">
+          <div class="section-heading"><div><h2>My assignments</h2><p>Equipment currently checked out to you.</p></div></div>
+          <div class="table-card"><table><thead><tr><th>Asset</th><th>Device</th><th>Location</th><th>Due date</th><th>Status</th><th></th></tr></thead><tbody id="assigned-rows"><tr><td colspan="6"><div class="empty-state">You have no assigned devices.</div></td></tr></tbody></table></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="/devices.js"></script>
+</body>
+</html>
