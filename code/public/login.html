@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in - IT Inventory</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="card">
+    <h1>IT Inventory Management</h1>
+    <form id="login-form" novalidate>
+      <p id="form-error" class="error" role="alert"></p>
+
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required>
+      <p id="email-error" class="error"></p>
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <p id="password-error" class="error"></p>
+
+      <div id="department-group">
+        <label for="department">Department</label>
+        <select id="department" name="department">
+          <option value="">Select a department</option>
+        </select>
+        <p id="department-error" class="error"></p>
+      </div>
+
+      <button type="submit">Sign in</button>
+    </form>
+  </main>
+  <script src="/login.js"></script>
+</body>
+</html>
